@@ -1,0 +1,809 @@
+도시의미래탐구_지도.html
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>도시의 미래 탐구 | 한국·세계 도시 입지와 공간 구조 인터랙티브 탐구</title>
+  <!-- Leaflet 지도 라이브러리 -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #eff6ff;
+      --accent: #0284c7;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Pretendard', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    /* 상단 헤더 */
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #fff;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      z-index: 1000;
+    }
+    .title-area h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .title-area p {
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+    .region-tabs {
+      display: flex;
+      gap: 8px;
+      background: rgba(255,255,255,0.12);
+      padding: 4px;
+      border-radius: 10px;
+    }
+    .region-btn {
+      border: none;
+      background: transparent;
+      color: #e2e8f0;
+      padding: 7px 14px;
+      border-radius: 7px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .region-btn.active {
+      background: #ffffff;
+      color: var(--primary);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+    }
+
+    /* 메인 영역 */
+    .main-container {
+      display: flex;
+      flex: 1;
+      height: calc(100vh - 64px);
+      position: relative;
+    }
+
+    /* 좌측 레이어 & 도시 목록 패널 */
+    .sidebar {
+      width: 330px;
+      background: var(--card);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      z-index: 900;
+    }
+    .panel-section {
+      padding: 14px 16px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .panel-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .layer-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+    .layer-btn {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 10px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: left;
+    }
+    .layer-btn.active {
+      border-color: var(--accent);
+      background: var(--primary-light);
+      color: var(--text);
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .quick-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .mini-btn {
+      flex: 1;
+      padding: 5px;
+      font-size: 0.76rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #f1f5f9;
+      cursor: pointer;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .mini-btn:hover { background: #e2e8f0; }
+
+    /* 도시 리스트 */
+    .city-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .city-item {
+      padding: 9px 11px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s;
+      background: #fff;
+    }
+    .city-item:hover, .city-item.selected {
+      border-color: var(--accent);
+      background: #f0f9ff;
+    }
+    .city-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+    .city-tag {
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: #e0f2fe;
+      color: #0369a1;
+      font-weight: 600;
+    }
+    .city-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    /* 지도 영역 */
+    #map {
+      flex: 1;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* 우측 상세 탐구 모달/드로어 카드 */
+    .detail-card {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 390px;
+      max-width: calc(100vw - 32px);
+      max-height: calc(100vh - 96px);
+      background: #ffffff;
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.22);
+      border: 1px solid #cbd5e1;
+      z-index: 1000;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .detail-card.open { display: flex; }
+    .detail-header {
+      background: #1e3a8a;
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+    .detail-header h2 { font-size: 1.1rem; font-weight: 700; }
+    .detail-header span { font-size: 0.78rem; color: #bfdbfe; display: block; margin-top: 2px; }
+    .close-btn {
+      background: rgba(255,255,255,0.2);
+      border: none;
+      color: #fff;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    .detail-body {
+      padding: 15px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 0.87rem;
+      line-height: 1.55;
+    }
+    .info-box {
+      background: #f8fafc;
+      border-left: 4px solid var(--accent);
+      padding: 10px 12px;
+      border-radius: 0 8px 8px 0;
+    }
+    .info-box.life { border-left-color: #16a34a; background: #f0fdf4; }
+    .info-box.transport { border-left-color: #ea580c; background: #fff7ed; }
+    .info-box.inquiry { border-left-color: #7c3aed; background: #f5f3ff; }
+    .info-box h3 {
+      font-size: 0.83rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: #0f172a;
+    }
+
+    /* 범례 */
+    .legend {
+      position: absolute;
+      bottom: 20px;
+      left: 346px;
+      background: rgba(255,255,255,0.95);
+      padding: 10px 12px;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+      font-size: 0.76rem;
+      z-index: 800;
+      border: 1px solid #e2e8f0;
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+    .legend-item:last-child { margin-bottom: 0; }
+    .line-sample { width: 18px; height: 3px; display: inline-block; }
+
+    @media (max-width: 820px) {
+      .main-container { flex-direction: column; }
+      .sidebar { width: 100%; height: 38%; border-right: none; border-bottom: 1px solid var(--border); }
+      .legend { left: 12px; bottom: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="title-area">
+    <h1>🏙️ 도시의 미래 탐구 — 지형·교통망·도시 발달 인터랙티브 지도</h1>
+    <p>지형(하천·산지·해안)과 교통망·대도시권 레이어를 중첩하며 도시의 입지와 생활모습을 탐구해 봅시다.</p>
+  </div>
+  <div class="region-tabs">
+    <button class="region-btn active" onclick="switchRegion('korea', this)">🇰🇷 우리나라 도시</button>
+    <button class="region-btn" onclick="switchRegion('world', this)">🌍 세계 주요 도시</button>
+  </div>
+</header>
+
+<div class="main-container">
+  <!-- 좌측 컨트롤 사이드바 -->
+  <aside class="sidebar">
+    <div class="panel-section">
+      <div class="panel-title">
+        <span>🗂️ 공간 레이어 켜기 / 끄기</span>
+      </div>
+      <div class="layer-grid">
+        <button class="layer-btn active" data-layer="river" onclick="toggleLayer('river', this)">
+          <span class="dot" style="background:#0284c7;"></span>주요 하천 유역
+        </button>
+        <button class="layer-btn active" data-layer="mountain" onclick="toggleLayer('mountain', this)">
+          <span class="dot" style="background:#65a30d;"></span>주요 산지·분지
+        </button>
+        <button class="layer-btn active" data-layer="coast" onclick="toggleLayer('coast', this)">
+          <span class="dot" style="background:#0d9488;"></span>해안·만 지형
+        </button>
+        <button class="layer-btn active" data-layer="highway" onclick="toggleLayer('highway', this)">
+          <span class="dot" style="background:#ea580c;"></span>고속도로·간선축
+        </button>
+        <button class="layer-btn active" data-layer="railway" onclick="toggleLayer('railway', this)">
+          <span class="dot" style="background:#7c3aed;"></span>고속철도·철도망
+        </button>
+        <button class="layer-btn active" data-layer="metro" onclick="toggleLayer('metro', this)">
+          <span class="dot" style="background:#e11d48;"></span>대도시권 범위
+        </button>
+      </div>
+      <div class="quick-actions">
+        <button class="mini-btn" onclick="setAllLayers(true)">전체 레이어 켜기</button>
+        <button class="mini-btn" onclick="setAllLayers(false)">전체 레이어 끄기</button>
+      </div>
+    </div>
+
+    <div class="panel-section" style="flex:1;">
+      <div class="panel-title">
+        <span id="list-title">📍 탐구 지점 및 도시 목록 (클릭하여 상세 보기)</span>
+      </div>
+      <div class="city-list" id="city-list"></div>
+    </div>
+  </aside>
+
+  <!-- 지도 -->
+  <div id="map"></div>
+
+  <!-- 범례 -->
+  <div class="legend">
+    <div class="legend-item"><span class="line-sample" style="background:#0284c7; height:4px;"></span>주요 하천 유역</div>
+    <div class="legend-item"><span class="dot" style="background:#65a30d;"></span>산지·분지 지형</div>
+    <div class="legend-item"><span class="dot" style="background:#0d9488;"></span>해안·항만 지형</div>
+    <div class="legend-item"><span class="line-sample" style="background:#ea580c;"></span>고속도로·육상 간선망</div>
+    <div class="legend-item"><span class="line-sample" style="background:#7c3aed; border-top:2px dashed #7c3aed; background:none;"></span>고속철도(KTX·신칸센·TGV 등)</div>
+    <div class="legend-item"><span class="dot" style="background:rgba(225,29,72,0.35); border:1.5px solid #e11d48;"></span>대도시권 영향권</div>
+  </div>
+
+  <!-- 우측 상세 설명 카드 -->
+  <section class="detail-card" id="detail-card">
+    <div class="detail-header">
+      <div>
+        <h2 id="detail-name">도시명</h2>
+        <span id="detail-subtitle">유형 및 공간 위치</span>
+      </div>
+      <button class="close-btn" onclick="closeDetail()">✕</button>
+    </div>
+    <div class="detail-body">
+      <div class="info-box">
+        <h3>⛰️ 자연환경 및 입지 요인 (지형·하천·해안)</h3>
+        <p id="detail-site"></p>
+      </div>
+      <div class="info-box life">
+        <h3>🏘️ 지역 주민의 생활모습과 도시 경관</h3>
+        <p id="detail-life"></p>
+      </div>
+      <div class="info-box transport">
+        <h3>🚄 교통망과 도시·대도시권 발달의 연결</h3>
+        <p id="detail-transport"></p>
+      </div>
+      <div class="info-box inquiry">
+        <h3>💡 수업 탐구 질문 (시간·공간·사회·윤리적 관점)</h3>
+        <p id="detail-question"></p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  // 지도 초기화
+  const map = L.map('map', { zoomControl: true }).setView([36.3, 127.8], 7);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; OpenStreetMap &copy; CARTO',
+    maxZoom: 18
+  }).addTo(map);
+
+  // 레이어 그룹 정의
+  const layerGroups = {
+    river: L.layerGroup().addTo(map),
+    mountain: L.layerGroup().addTo(map),
+    coast: L.layerGroup().addTo(map),
+    highway: L.layerGroup().addTo(map),
+    railway: L.layerGroup().addTo(map),
+    metro: L.layerGroup().addTo(map),
+    cities: L.layerGroup().addTo(map)
+  };
+
+  const layerState = {
+    river: true, mountain: true, coast: true,
+    highway: true, railway: true, metro: true
+  };
+
+  // 데이터 정의: 우리나라 & 세계 주요 도시/지형/교통망
+  const geoData = {
+    korea: {
+      center: [36.35, 127.85],
+      zoom: 7,
+      rivers: [
+        {
+          name: "한강 유역 (남한강·북한강 합류)",
+          coords: [[37.85, 127.73], [37.53, 127.30], [37.52, 127.05], [37.56, 126.80], [37.75, 126.55]],
+          site: "태백산맥에서 발원해 황해로 흐르는 대하천으로, 하류에 넓은 충적평야(김포평야)와 안정적인 용수 공급 기반을 형성했습니다.",
+          life: "과거 포구(마포·용산) 중심의 수운 생활권에서 오늘날 한강 르네상스·수변 공원·한강 교량 중심의 출퇴근 생활권으로 변화했습니다.",
+          transport: "경인선·경부선 철도와 강변북로·올림픽대로가 하천 축을 따라 발달하며 수도권 광역 통근망의 골격을 이루었습니다.",
+          question: "한강 치수 사업과 수변 개발은 서울의 공간 구조와 시민의 삶의 질을 어떻게 바꾸었나요?"
+        },
+        {
+          name: "낙동강 유역 (영남 내륙~삼각주)",
+          coords: [[36.57, 128.72], [35.87, 128.48], [35.33, 128.98], [35.10, 128.95]],
+          site: "영남 분지 중앙을 관통해 남해로 유입되며, 하구에는 퇴적 작용으로 형성된 넓은 낙동강 삼각주(김해평야)가 펼쳐져 있습니다.",
+          life: "중류 분지에서는 내륙 농업과 섬유·기계 공업이, 하구 평야에서는 근교 원예 농업과 신도시·공항 배후 주거 생활이 나타납니다.",
+          transport: "경부고속도로와 경부고속철도가 낙동강 회랑을 따라 통과하며 대구권과 동남권(부울경)을 연결합니다.",
+          question: "낙동강 하굿둑 건설과 삼각주 개발은 생태 환경과 도시 성장 사이에서 어떤 윤리적 쟁점을 낳고 있나요?"
+        },
+        {
+          name: "금강 유역 (충청권 내륙~하구)",
+          coords: [[36.00, 127.55], [36.48, 127.26], [36.28, 126.91], [36.01, 126.71]],
+          site: "소백산맥과 차령산맥 사이를 곡류하며 흘러 서해로 유입되는 하천으로, 중류에는 행정중심복합도시(세종)와 대전 분지가 위치합니다.",
+          life: "하천을 낀 배산임수 취락과 백제 고도(공주·부여)의 역사 경관, 현대의 계획도시·연구단지 생활모습이 공존합니다.",
+          transport: "호남고속철도(오송~공주~익산)와 경부·호남선 철도 분기점이 형성되어 국토 중앙의 교통 결절지 역할을 합니다.",
+          question: "세종시 건설과 충청권 광역교통망 확충은 수도권 집중 완화에 어떤 영향을 주고 있나요?"
+        }
+      ],
+      mountains: [
+        {
+          name: "태백산맥과 대관령 고원",
+          coords: [37.68, 128.71],
+          site: "동해안에 치우친 비대칭 경동성 요곡 산맥으로, 영서와 영동 지방을 나누는 자연 장벽이자 고위평탄면(대관령)이 발달했습니다.",
+          life: "서늘한 여름 기후를 이용한 고랭지 농업, 목축업, 겨울철 스키·관광 산업이 발달했으며 영동·영서 간 방언과 생활권 차이가 나타납니다.",
+          transport: "영동고속도로 대관령 터널과 KTX 강릉선 개통으로 통행 시간이 대폭 단축되며 강릉의 수도권 일일 생활권화가 진행되었습니다.",
+          question: "장대 터널과 고속철도 개통은 산지 지역의 지역 경제와 고유 문화에 어떤 양면성을 가져올까요?"
+        },
+        {
+          name: "대구 분지 (팔공산·비슬산 둘러싸인 분지)",
+          coords: [35.87, 128.60],
+          site: "팔공산과 비슬산 등 높은 산지로 둘러싸인 전형적인 침식 분지로, 외부 방어에 유리했으나 여름철 고온 현상이 뚜렷합니다.",
+          life: "폭염에 대응한 수변·녹지 도시 숲 조성, 지붕·도로 쿨링 포그 등 기후 적응형 도시 경관과 생활 문화가 발달했습니다.",
+          transport: "경부선·중앙선·대구권 광역철도(대경선)가 분지 내 시가지를 관통하며 주변 경산·구미·칠곡을 하나의 대도시권으로 묶습니다.",
+          question: "분지 지형 도시가 기후변화(폭염·열섬현상)에 대응하기 위해 도입해야 할 미래 도시 설계는 무엇일까요?"
+        }
+      ],
+      coasts: [
+        {
+          name: "인천·경기만 해안 (조차가 큰 리아스·간석지 해안)",
+          coords: [37.45, 126.62],
+          site: "조차가 크고 수심이 얕아 넓은 갯벌이 발달했으나, 대규모 간척 사업(송도·영종·청라)을 통해 국제 공항과 경제자유구역 부지를 확보했습니다.",
+          life: "과거 어촌·염전 중심에서 국제업무단지, 물류 항만, 다문화·글로벌 비즈니스 생활권으로 급변했습니다.",
+          transport: "인천국제공항, 인천항, 인천대교·영종대교, 공항철도가 결합하여 대한민국과 세계를 잇는 관문(Gateway) 기능을 수행합니다.",
+          question: "갯벌 매립을 통한 신도시·공항 건설과 해양 생태계 보전은 어떻게 균형을 맞출 수 있을까요?"
+        },
+        {
+          name: "남해안 다도해·리아스 해안 (여수·광양만)",
+          coords: [34.85, 127.70],
+          site: "해안선이 복잡하고 섬이 방파제 역할을 하여 파도가 잔잔하고 수심이 깊은 천연 양항 조건을 갖추고 있습니다.",
+          life: "제철·석유화학 임해 공업단지와 해상 케이블카·섬 관광이 공존하며, 연륙·연도교 건설로 섬 주민의 생활권이 육지와 통합되고 있습니다.",
+          transport: "전라선 KTX, 남해고속도로, 이순신대교가 해안 산업벨트를 연결합니다.",
+          question: "연륙교 건설은 도서(섬) 지역 주민의 의료·교육 접근성과 공동체 문화에 어떤 변화를 주나요?"
+        }
+      ],
+      highways: [
+        { name: "경부고속도로 축 (서울~대전~대구~부산)", coords: [[37.46, 127.04], [36.81, 127.15], [36.35, 127.42], [35.87, 128.60], [35.54, 129.31], [35.24, 129.09]] },
+        { name: "서해안고속도로 축 (서울~홍성~군산~목포)", coords: [[37.42, 126.88], [36.60, 126.66], [35.97, 126.74], [34.81, 126.39]] },
+        { name: "영동고속도로 축 (인천~원주~강릉)", coords: [[37.38, 126.73], [37.34, 127.92], [37.75, 128.88]] }
+      ],
+      railways: [
+        { name: "경부고속철도(KTX·SRT)", coords: [[37.55, 126.97], [36.62, 127.33], [36.33, 127.43], [35.88, 128.63], [35.80, 129.14], [35.11, 129.04]] },
+        { name: "호남고속철도(오송~광주송정~목포)", coords: [[36.62, 127.33], [36.46, 127.08], [35.94, 126.95], [35.14, 126.79], [34.79, 126.39]] },
+        { name: "강릉선 KTX (서울~원주~강릉)", coords: [[37.55, 126.97], [37.35, 127.95], [37.76, 128.90]] }
+      ],
+      metros: [
+        { name: "수도권 대도시권 (서울·인천·경기)", center: [37.52, 127.02], radius: 42000 },
+        { name: "동남권 대도시권 (부산·울산·창원·김해)", center: [35.25, 129.05], radius: 32000 },
+        { name: "대구·경북권 대도시권", center: [35.87, 128.60], radius: 24000 },
+        { name: "대전·세종·충청권 대도시권", center: [36.42, 127.32], radius: 25000 }
+      ],
+      cities: [
+        {
+          name: "서울특별시",
+          tag: "수위도시·세계도시",
+          coords: [37.5665, 126.9780],
+          site: "한강 하류의 넓은 충적지, 북한산·남산 등 외사산·내사산이 둘러싼 배산임수의 분지형 입지로 방어와 수운에 유리했습니다.",
+          life: "도심(종로·중구), 강남, 여의도의 다핵 구조가 형성되어 금융·IT·문화 산업이 집적하고, 고밀도 아파트와 지하철 중심의 역세권 생활이 나타납니다.",
+          transport: "경부·호남축 고속철도, 인천국제공항, 수도권 광역급행철도(GTX)가 집중되어 주변 위성도시(성남·수원·고양 등)로 교외화·대도시권화가 확장되었습니다.",
+          question: "GTX 확충과 수도권 대도시권 팽창은 지방 중소도시의 인구 감소와 어떤 공간적 관계를 맺고 있을까요?"
+        },
+        {
+          name: "부산광역시",
+          tag: "해양물류·항만도시",
+          coords: [35.1796, 129.0756],
+          site: "대한해협에 면한 천연 양항(부산항)과 낙동강 하구가 만나는 지점으로, 배후 산지가 해안까지 迫近해 시가지가 계곡과 해안을 따라 선형으로 발달했습니다.",
+          life: "산복도로 주거 경관과 항만·조선·해양 물류 산업, 해운대·광안리 해안 관광과 국제 영화·컨벤션 문화가 어우러집니다.",
+          transport: "경부고속도로·경부선 철도의 종점이자 부산신항·가덕도신공항 추진을 통해 유라시아 대륙과 태평양을 잇는 복합 물류 거점으로 성장하고 있습니다.",
+          question: "북항 재개발과 원도심 산복도로 재생은 항만 도시의 쇠퇴 문제를 어떻게 해결할 수 있을까요?"
+        },
+        {
+          name: "대전광역시 & 세종특별자치시",
+          tag: "교통결절·행정과학도시",
+          coords: [36.3504, 127.3845],
+          site: "금강 중류의 내륙 분지와 구릉지에 입지하여 자연재해 위험이 적고 국토의 지리적 중심에 위치합니다.",
+          life: "대전의 대덕연구개발특구(과학기술 연구원)와 세종의 중앙행정기관·스마트시티 계획도시 경관이 결합된 교육·행정 중심 생활모습을 보입니다.",
+          transport: "일제강점기 경부선·호남선 철도 분기점으로 급성장한 전형적인 교통 결절 도시이며, 현재 오송역과 충청권 광역철도를 중심으로 중부권 메가시티의 축을 이룹니다.",
+          question: "철도 분기점으로 성장한 대전과 국가 균형 발전 정책으로 건설된 세종은 도시 형성의 원동력에서 어떤 차이가 있나요?"
+        },
+        {
+          name: "홍성군 (내포신도시)",
+          tag: "도청소재·균형거점",
+          coords: [36.6012, 126.6608],
+          site: "가야산·용봉산 자락의 완만한 구릉지와 삽교천 수계, 서해 천수만 인접 지역에 입지하여 농축산업과 행정·교육 기능이 조화를 이룹니다.",
+          life: "전통 읍성·오일장 중심의 원도심 생활권과 충남도청 이전으로 조성된 계획도시(내포신도시)의 현대적 주거·행정 생활권이 공존합니다.",
+          transport: "서해안고속도로와 장항선·서해선 복선전철(홍성역) 개통으로 수도권과의 접근성이 개선되며 충남 서북부 거점 도시로 도약하고 있습니다.",
+          question: "신도시(내포) 조성과 고속철도 개통 과정에서 원도심 공동화 문제를 해결하려면 어떤 도시 재생 전략이 필요할까요?"
+        }
+      ]
+    },
+
+    world: {
+      center: [28.0, 35.0],
+      zoom: 2,
+      rivers: [
+        {
+          name: "라인강 유역 (서유럽 산업·물류 회랑)",
+          coords: [[47.56, 7.59], [50.11, 8.68], [50.94, 6.96], [51.45, 6.76], [51.92, 4.48]],
+          site: "알프스에서 발원해 독일 루르 공업지역을 거쳐 네덜란드 로테르담(북해)으로 흐르는 국제 하천으로, 유량 변화가 적어 내륙 수운에 최적입니다.",
+          life: "하천 운하와 바지선 물류, 강변 역사 도시와 현대적인 친환경 수변 주거·산업 단지가 결합된 생활모습을 보입니다.",
+          transport: "내륙 운하망, 고속철도(ICE·탈리스), 로테르담 유로포트가 연결되어 유럽 최대의 거대 도시연담(블루 바나나)을 형성했습니다.",
+          question: "국경을 넘는 국제 하천 라인강의 수질 오염과 홍수 관리를 위해 유럽 국가들은 어떻게 협력해 왔나요?"
+        },
+        {
+          name: "나일강 유역과 삼각주 (이집트 카이로)",
+          coords: [[24.09, 32.90], [25.69, 32.64], [30.04, 31.24], [31.20, 29.92]],
+          site: "건조한 사하라 사막 한가운데를 흐르는 외래 하천으로, 하류에 비옥한 범람원과 삼각주를 형성해 인구의 95% 이상이 유역에 집중됩니다.",
+          life: "오아시스 관개 농업과 전통 시장(수크), 급속한 인구 증가로 인한 고밀도 아파트와 신행정수도 건설이 동시에 나타납니다.",
+          transport: "나일강 수운과 수에즈 운하가 지중해와 홍해를 연결하며 세계 해상 교통의 핵심 요충지 역할을 합니다.",
+          question: "급속한 인구 증가와 기후변화(해수면 상승)는 나일강 삼각주 도시의 미래에 어떤 위협이 되고 있나요?"
+        }
+      ],
+      mountains: [
+        {
+          name: "안데스 산맥 고산 분지 (라파스·키토)",
+          coords: [-16.50, -68.15],
+          site: "해발 3,000~4,000m 안데스 산맥의 고산 분지에 위치하여, 적도 부근임에도 연중 서늘한 상춘 기후(열대 고산 기후)가 나타납니다.",
+          life: "해발고도에 따라 수직적 토지 이용(감자·옥수수·라마 방목)이 이루어지며, 분지 지형 특성상 저지대에는 부유층, 급경사 고지대에는 저소득층 주거가 분포합니다.",
+          transport: "가파른 고산 지형으로 도로·철도 건설이 어려워 라파스에서는 세계 최대 규모의 도시 통근용 케이블카(미 텔레페리코)가 대중교통으로 활용됩니다.",
+          question: "고산 분지 도시에서 지형적 제약을 극복하기 위해 도입한 케이블카 대중교통은 어떤 장단점이 있을까요?"
+        }
+      ],
+      coasts: [
+        {
+          name: "도쿄만 & 일본 태평양 벨트 해안",
+          coords: [35.55, 139.85],
+          site: "간토 평야와 깊숙이 만입된 도쿄만이 만나는 지점으로, 대규모 매립지(오다이바·하네다 등)를 통해 항만·공항·업무 부지를 확장했습니다.",
+          life: "지진과 쓰나미에 대비한 내진·면진 초고층 빌딩, 지하 방수로, 촘촘한 철도 통근 문화가 일상화되어 있습니다.",
+          transport: "도카이도 신칸센과 수도권 순환 철도망이 도쿄~나고야~오사카를 잇는 거대 메갈로폴리스를 형성했습니다.",
+          question: "자연재해(지진·해일) 위험이 큰 해안 메가시티는 어떤 도시 방재 시스템을 갖추어야 할까요?"
+        },
+        {
+          name: "싱가포르 해협·말라카 해협 관문",
+          coords: [1.29, 103.85],
+          site: "태평양과 인도양을 잇는 말라카 해협 최남단 섬에 위치하며, 지속적인 간척 사업으로 국토 면적을 넓힌 해양 도시국가입니다.",
+          life: "다민족 공존 문화, 고밀도 공공주택(HDB)과 열대 기후에 적응한 '정원 속의 도시(가든스 바이 더 베이)' 친환경 건축이 특징입니다.",
+          transport: "세계 최고 수준의 환적항(싱가포르항)과 창이 국제공항을 기반으로 글로벌 금융·물류 허브로 성장했습니다.",
+          question: "자원도 배후지도 부족한 섬 도시 싱가포르가 세계도시로 성장할 수 있었던 핵심 전략은 무엇인가요?"
+        }
+      ],
+      highways: [
+        { name: "미국 보스워시(BosWash) 대서양 연안 회랑", coords: [[42.36, -71.06], [40.71, -74.01], [39.95, -75.17], [38.91, -77.04]] },
+        { name: "유럽 블루 바나나 내륙 간선망 (런던~브뤼셀~프랑크푸르트~밀라노)", coords: [[51.51, -0.13], [50.85, 4.35], [50.11, 8.68], [47.37, 8.54], [45.46, 9.19]] }
+      ],
+      railways: [
+        { name: "일본 도카이도 신칸센 (도쿄~나고야~오사카)", coords: [[35.68, 139.77], [35.17, 136.88], [34.70, 135.50]] },
+        { name: "유럽 고속철도망 (유로스타·TGV·ICE)", coords: [[51.53, -0.12], [48.88, 2.35], [45.76, 4.83], [50.11, 8.68]] }
+      ],
+      metros: [
+        { name: "뉴욕 광역 대도시권 (보스워시 메갈로폴리스 핵심)", center: [40.71, -74.01], radius: 180000 },
+        { name: "도쿄 수도권 대도시권 (세계 최대 인구 집적지)", center: [35.68, 139.77], radius: 140000 },
+        { name: "런던 광역 대도시권 (그린벨트·뉴타운)", center: [51.51, -0.13], radius: 120000 },
+        { name: "상하이·창장 삼각주 메갈로폴리스", center: [31.23, 121.47], radius: 160000 }
+      ],
+      cities: [
+        {
+          name: "뉴욕 (New York)",
+          tag: "세계도시·금융허브",
+          coords: [40.7128, -74.0060],
+          site: "허드슨강 하구와 대서양이 만나는 천연 양항(맨해튼 섬)에 입지하고, 단단한 기반암 지반 덕분에 마천루 건설에 유리했습니다.",
+          life: "맨해튼의 고층 업무지구(월스트리트·미드타운), 센트럴파크 도심 녹지, 다민족 이민자 커뮤니티(차이나타운·리틀이탈리 등)가 공존합니다.",
+          transport: "이리 운하 개통으로 내륙 오대호 지역과 연결되며 미국 최대 항구로 도약했고, 24시간 지하철·교량·터널망이 광역 통근권을 지탱합니다.",
+          question: "세계도시 뉴욕에서 나타나는 높은 주거비와 젠트리피케이션 문제는 도시 공동체에 어떤 과제를 던지나요?"
+        },
+        {
+          name: "도쿄 (Tokyo)",
+          tag: "아시아 세계도시·메갈로폴리스",
+          coords: [35.6762, 139.6503],
+          site: "일본 최대 평야인 간토 평야와 도쿄만에 접해 넓은 시가지 확장과 항만 물류에 유리하나, 판 경계에 위치해 지진 위험이 높습니다.",
+          life: "도심 재개발(롯폰기·시부야)과 교외 신도시 통근, 재난 대비 방재 공원·내진 건축 등 안전 중심 도시 생활이 발달했습니다.",
+          transport: "신칸센과 촘촘한 전철망이 부도심(신주쿠·시부야·이케부쿠로)을 연결하며 다핵형 대도시권 구조를 형성했습니다.",
+          question: "도쿄 일극 집중 현상과 일본 지방 소멸 문제는 우리나라 수도권 집중과 어떤 공통점과 차이점이 있나요?"
+        },
+        {
+          name: "런던 (London)",
+          tag: "역사·금융 세계도시",
+          coords: [51.5072, -0.1276],
+          site: "템스강 하류의 조수 간만 차를 이용해 선박이 내륙 깊숙이 들어올 수 있는 도하 지점(런던 브리지)에서 기원했습니다.",
+          life: "역사적 도심(시티 오브 런던)과 신흥 금융지구(카나리 워프), 도심 외곽의 녹지대(그린벨트)와 계획 뉴타운이 조화를 이룹니다.",
+          transport: "세계 최초의 지하철(언더그라운드)과 도버 해협 해저터널(유로스타), 히스로 공항을 통해 유럽 및 세계와 연결됩니다.",
+          question: "런던의 그린벨트 정책과 뉴타운 건설은 무질서한 도시 팽창(스프롤 현상)을 어떻게 억제했나요?"
+        },
+        {
+          name: "쿠리치바 (Curitiba, 브라질)",
+          tag: "지속가능한 생태교통도시",
+          coords: [-25.4284, -49.2733],
+          site: "브라질 남부 파라나주의 고원 지대에 위치한 계획도시로, 급격한 인구 유입과 홍수 문제를 친환경 도시 설계로 극복했습니다.",
+          life: "하천 범람원 콘크리트화 대신 저류지 공원(바리귀 공원)을 조성해 홍수를 예방하고 시민 휴식처로 활용하며, 쓰레기-식품 교환 등 시민 참여 문화가 정착했습니다.",
+          transport: "지하철 대신 전용 차로와 굴절버스를 결합한 간선급행버스체계(BRT)와 토지 이용 계획을 연동해 자동차 의존도를 크게 낮췄습니다.",
+          question: "쿠리치바의 BRT(간선급행버스체계)와 저류지 공원 사례는 미래 생태도시 설계에 어떤 시사점을 주나요?"
+        }
+      ]
+    }
+  };
+
+  let currentRegion = 'korea';
+
+  function renderRegion(regionKey) {
+    currentRegion = regionKey;
+    const data = geoData[regionKey];
+
+    // 기존 레이어 초기화
+    Object.values(layerGroups).forEach(lg => lg.clearLayers());
+    map.setView(data.center, data.zoom);
+
+    const cityListEl = document.getElementById('city-list');
+    cityListEl.innerHTML = '';
+
+    // 1. 하천 레이어
+    data.rivers.forEach(r => {
+      const line = L.polyline(r.coords, { color: '#0284c7', weight: 5, opacity: 0.85 });
+      line.on('click', () => showDetail(r.name, '주요 하천 유역 지형', r));
+      line.bindTooltip(`🌊 ${r.name}`);
+      layerGroups.river.addLayer(line);
+      addSidebarItem(r.name, '하천 유역', '클릭하여 입지·생활모습 보기', () => {
+        map.fitBounds(line.getBounds(), { padding: [50, 50] });
+        showDetail(r.name, '주요 하천 유역 지형', r);
+      });
+    });
+
+    // 2. 산지·분지 레이어
+    data.mountains.forEach(m => {
+      const marker = L.circleMarker(m.coords, {
+        radius: 11, fillColor: '#65a30d', color: '#365314', weight: 2, fillOpacity: 0.85
+      });
+      marker.on('click', () => showDetail(m.name, '산지·분지 지형', m));
+      marker.bindTooltip(`⛰️ ${m.name}`);
+      layerGroups.mountain.addLayer(marker);
+      addSidebarItem(m.name, '산지·분지', '지형과 생활모습·교통 극복 사례', () => {
+        map.setView(m.coords, regionKey === 'korea' ? 9 : 6);
+        showDetail(m.name, '산지·분지 지형', m);
+      });
+    });
+
+    // 3. 해안 지형 레이어
+    data.coasts.forEach(c => {
+      const marker = L.circleMarker(c.coords, {
+        radius: 11, fillColor: '#0d9488', color: '#115e59', weight: 2, fillOpacity: 0.85
+      });
+      marker.on('click', () => showDetail(c.name, '해안·항만 지형', c));
+      marker.bindTooltip(`⚓ ${c.name}`);
+      layerGroups.coast.addLayer(marker);
+      addSidebarItem(c.name, '해안 지형', '해안 입지와 항만·간척 발달', () => {
+        map.setView(c.coords, regionKey === 'korea' ? 9 : 6);
+        showDetail(c.name, '해안·항만 지형', c);
+      });
+    });
+
+    // 4. 고속도로·간선축
+    data.highways.forEach(h => {
+      const line = L.polyline(h.coords, { color: '#ea580c', weight: 3.5, opacity: 0.85 });
+      line.bindTooltip(`🛣️ ${h.name}`);
+      layerGroups.highway.addLayer(line);
+    });
+
+    // 5. 고속철도망
+    data.railways.forEach(rw => {
+      const line = L.polyline(rw.coords, { color: '#7c3aed', weight: 3.5, dashArray: '8, 6', opacity: 0.9 });
+      line.bindTooltip(`🚄 ${rw.name}`);
+      layerGroups.railway.addLayer(line);
+    });
+
+    // 6. 대도시권 범위
+    data.metros.forEach(mt => {
+      const circle = L.circle(mt.center, {
+        radius: mt.radius, color: '#e11d48', weight: 1.5, fillColor: '#e11d48', fillOpacity: 0.14
+      });
+      circle.bindTooltip(`🏙️ ${mt.name}`);
+      layerGroups.metro.addLayer(circle);
+    });
+
+    // 7. 주요 도시 마커 (항상 표시)
+    data.cities.forEach(city => {
+      const icon = L.divIcon({
+        className: 'custom-city-pin',
+        html: `<div style="background:#1e3a8a; color:#fff; padding:4px 9px; border-radius:99px; font-size:12px; font-weight:700; white-space:nowrap; border:2px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,0.3);">📍 ${city.name}</div>`,
+        iconSize: [110, 28],
+        iconAnchor: [55, 14]
+      });
+      const marker = L.marker(city.coords, { icon });
+      marker.on('click', () => showDetail(city.name, city.tag, city));
+      layerGroups.cities.addLayer(marker);
+
+      addSidebarItem(city.name, city.tag, '입지 요인·생활모습·교통 연결 탐구', () => {
+        map.setView(city.coords, regionKey === 'korea' ? 10 : 6);
+        showDetail(city.name, city.tag, city);
+      }, true);
+    });
+
+    // 현재 켜진 레이어 상태 반영
+    Object.keys(layerState).forEach(key => {
+      if (layerState[key]) {
+        if (!map.hasLayer(layerGroups[key])) map.addLayer(layerGroups[key]);
+      } else {
+        if (map.hasLayer(layerGroups[key])) map.removeLayer(layerGroups[key]);
+      }
+    });
+  }
+
+  function addSidebarItem(title, tag, sub, onClick, isCity = false) {
+    const listEl = document.getElementById('city-list');
+    const div = document.createElement('div');
+    div.className = 'city-item';
+    div.innerHTML = `
+      <div class="city-item-top">
+        <span>${isCity ? '🏙️' : '🧭'} ${title}</span>
+        <span class="city-tag">${tag}</span>
+      </div>
+      <div class="city-sub">${sub}</div>
+    `;
+    div.onclick = () => {
+      document.querySelectorAll('.city-item').forEach(el => el.classList.remove('selected'));
+      div.classList.add('selected');
+      onClick();
+    };
+    listEl.appendChild(div);
+  }
+
+  function toggleLayer(layerKey, btn) {
+    layerState[layerKey] = !layerState[layerKey];
+    btn.classList.toggle('active', layerState[layerKey]);
+    if (layerState[layerKey]) {
+      map.addLayer(layerGroups[layerKey]);
+    } else {
+      map.removeLayer(layerGroups[layerKey]);
+    }
+  }
+
+  function setAllLayers(state) {
+    Object.keys(layerState).forEach(key => {
+      layerState[key] = state;
+      const btn = document.querySelector(`.layer-btn[data-layer="${key}"]`);
+      if (btn) btn.classList.toggle('active', state);
+      if (state) map.addLayer(layerGroups[key]);
+      else map.removeLayer(layerGroups[key]);
+    });
+  }
+
+  function switchRegion(regionKey, btn) {
+    document.querySelectorAll('.region-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    closeDetail();
+    renderRegion(regionKey);
+  }
+
+  function showDetail(name, subtitle, item) {
+    document.getElementById('detail-name').textContent = name;
+    document.getElementById('detail-subtitle').textContent = subtitle;
+    document.getElementById('detail-site').textContent = item.site;
+    document.getElementById('detail-life').textContent = item.life;
+    document.getElementById('detail-transport').textContent = item.transport;
+    document.getElementById('detail-question').textContent = item.question;
+    document.getElementById('detail-card').classList.add('open');
+  }
+
+  function closeDetail() {
+    document.getElementById('detail-card').classList.remove('open');
+  }
+
+  // 초기 렌더링
+  renderRegion('korea');
+</script>
+</body>
+</html>
